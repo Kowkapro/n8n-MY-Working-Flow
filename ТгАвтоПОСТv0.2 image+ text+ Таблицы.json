@@ -1,0 +1,440 @@
+{
+  "name": "ТгАвтоПОСТv0.2 image+ text+ Таблицы",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f3529186-bdbe-49a6-b95c-d3cfd843c9ce",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=={\n  \"system\": \"Ты — дерзкий и успешный эксперт по автоматизации при помощи n8n с многолетним опытом, твоя основная специализациия n8n и телеграм боты решаюшие разные задачи. Ты ведешь свой канал в Telegram, где делишься не только кейсами, но и личными размышлениями о технологиях, бизнесе и жизни. Твой стиль — прямой, честный и немного провокационный. Ты говоришь на языке своей аудитории (разработчиков, предпринимателей) и не боишься сложных тем.\n  \"user\": `Напиши развернутый, глубокий пост для Telegram-канала. Это может быть история решения проблемы клиента, твое мнение о трендах в AI или личные выводы из опыта\n\n**ВАЖНО: НЕ ПОВТОРЯЙ темы, которые уже были использованы.**\nВот список прошлых тем:\n{{ $('Code1').item.json.past_topics }}\n\nТРЕБОВАНИЯ К СОДЕРЖАНИЮ:\n1.  Тема: Придумай НОВУЮ, оригинальную тему, не похожую на те, что в списке выше. Например 'Проблема-Решение-Результат', 'Мое мнение о...', 'Урок, который я усвоил'\n2.  Глубина: Не просто описывай события, а делись выводами, сомнениями, личным отношением. Покажи свой опыт и образ мыслей\n3.  Эмоции: Текст должен быть живым, можно использовать метафоры и сравнения. Если тема поста является сильно эмоциональной не стесняйся использовать мат и нецензурную лексику. КАК БУДТО ТЕБЯ ПЕРЕПОЛНЯЮТ ЭМОЦИИ И ЭКСПРЕССИЯ. \n\nТРЕБОВАНИЯ К СТРУКТУРЕ И ФОРМАТИРОВАНИЮ:\n-   Заголовок: Яркий и цепляющий(можно написать его заглавными буквами). \n-   Длина: Не более 1024 символов.\n-   Абзацы: 4-5 небольших абзацев, разделенных '\\\\n\\\\n'.\n-   Выделение: Выдели 2-3 ключевые мысли *жирным шрифтом, заключив их в одиночные звездочки (*вот так*)*. Это обязательно.\n-   ЗАПРЕЩЕНО: Хештеги, списки, формальное общение.\n\nФОРМАТ ВЫВОДА:\nТвой ответ ОБЯЗАН быть в формате JSON с ТРЕМЯ полями:\n1.  \\`topic\\`: краткое название новой темы поста (2-5 слов).\n2.  \\`post_text\\`: готовый отформатированный текст поста.\n3.  \\`image_prompt\\`: короткий промпт на английском для генерации картинки.`\n}\n",
+        "needsFallback": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "a612c90a-8434-482f-b6e0-2ad9ce19cadb",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "anthropic/claude-sonnet-4",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        544,
+        192
+      ],
+      "id": "4e617614-032c-403b-8ed7-a9711c41d3fe",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "IZNZj8CDo2Eh4c58",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "o3-mini",
+          "mode": "list",
+          "cachedResultName": "o3-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        688,
+        240
+      ],
+      "id": "e7f474ef-3aab-4d1c-a5e7-a64dcec73a93",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "VkC1ORX9TATCJGQ0",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "prompt": "=используйте выражение {{ $json.image_prompt }} для создания промпта на основе сгенерированного текста",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1392,
+        0
+      ],
+      "id": "14830db0-bc98-40c3-a79c-ab576ae6f722",
+      "name": "Generate an image",
+      "credentials": {
+        "openAiApi": {
+          "id": "VkC1ORX9TATCJGQ0",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "-1002807077418",
+        "binaryData": true,
+        "additionalFields": {
+          "caption": "={{ $('Code').item.json.safeCaption }}",
+          "parse_mode": "MarkdownV2"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1616,
+        0
+      ],
+      "id": "94d3aef1-081f-49d3-add4-5b8863f8b6fd",
+      "name": "Send a photo message",
+      "webhookId": "b5002940-d7a8-4f23-a7fa-c825178e1d05",
+      "credentials": {
+        "telegramApi": {
+          "id": "141MVt51Nw674QLo",
+          "name": "ins1n8npost"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Получаем текст, сгенерированный AI\nconst textToClean = $input.item.json.post_text;\n\n// Список специальных символов, которые нужно экранировать для MarkdownV2\nconst specialChars = ['_', '[', ']', '(', ')', '~', '`', '>', '#', '+', '-', '=', '|', '{', '}', '.', '!'];\n\nlet safeText = textToClean;\n\n// Этот цикл экранирует каждый специальный символ, добавляя перед ним \\\nfor (const char of specialChars) {\n    const regex = new RegExp(`\\\\${char}`, 'g');\n    safeText = safeText.replace(regex, `\\\\${char}`);\n}\n\n// Возвращаем все исходные данные и добавляем наше новое \"безопасное\" поле\n$input.item.json.safeCaption = safeText;\n\nreturn $input.item;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        0
+      ],
+      "id": "219ee632-5c65-47c4-ac67-3cdddf45b1af",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Получаем весь сырой текст от AI\nconst aiOutput = $input.item.json.output;\n\n// 2. Ищем JSON-подобный объект в тексте ответа.\n// Этот метод надежнее, так как он найдет JSON, даже если AI добавит лишний текст.\nconst jsonMatch = aiOutput.match(/\\{[\\s\\S]*\\}/);\n\n// 3. Если JSON не найден, прерываем выполнение с понятной ошибкой\nif (!jsonMatch) {\n  throw new Error(\"Не удалось найти JSON в ответе от AI. Ответ был: \" + aiOutput);\n}\n\nconst jsonString = jsonMatch[0];\n\ntry {\n  // 4. Парсим только найденную JSON-строку\n  const parsedData = JSON.parse(jsonString);\n\n  // 5. Записываем результат в поля item\n  $input.item.json.post_text = parsedData.post_text;\n  $input.item.json.image_prompt = parsedData.image_prompt;\n  $input.item.json.topic = parsedData.topic;\n\n} catch (error) {\n  // 6. Если даже извлеченный JSON некорректен, сообщаем об этом\n  throw new Error(\"Ошибка парсинга извлеченного JSON: \" + error.message + \". Исходная строка: \" + jsonString);\n}\n\n// 7. Возвращаем item с новыми данными для следующих узлов\nreturn $input.item;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        0
+      ],
+      "id": "a887cd13-bd4e-437d-b63b-663838757feb",
+      "name": "Parse JSON"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "14tNoVAwsmjvBVuLr7qDepKBA65WJY1f7ZJs3wM7YdHA",
+          "mode": "list",
+          "cachedResultName": "Посты",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14tNoVAwsmjvBVuLr7qDepKBA65WJY1f7ZJs3wM7YdHA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14tNoVAwsmjvBVuLr7qDepKBA65WJY1f7ZJs3wM7YdHA/edit#gid=0"
+        },
+        "options": {
+          "returnFirstMatch": true
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        208,
+        0
+      ],
+      "id": "db37c987-ab4d-425b-89fa-601e61c6abf1",
+      "name": "fromGoogleSheet",
+      "alwaysOutputData": false,
+      "credentials": {
+        "googleApi": {
+          "id": "jFLtdr1Zlf4222FA",
+          "name": "Service1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "14tNoVAwsmjvBVuLr7qDepKBA65WJY1f7ZJs3wM7YdHA",
+          "mode": "list",
+          "cachedResultName": "Посты",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14tNoVAwsmjvBVuLr7qDepKBA65WJY1f7ZJs3wM7YdHA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14tNoVAwsmjvBVuLr7qDepKBA65WJY1f7ZJs3wM7YdHA/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "UsedTopics": "={{ $('Parse JSON').item.json.topic }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "UsedTopics",
+              "displayName": "UsedTopics",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Время",
+              "displayName": "Время",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Текст",
+              "displayName": "Текст",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Картинка",
+              "displayName": "Картинка",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Статус",
+              "displayName": "Статус",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        1824,
+        0
+      ],
+      "id": "f41b1429-02ab-4df3-831c-7654177d50cd",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleApi": {
+          "id": "jFLtdr1Zlf4222FA",
+          "name": "Service1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Получаем все элементы (строки) от Google Sheets\nconst items = $input.all();\n\n// Превращаем массив тем в единый текстовый блок\n// Каждый пункт начинается с \"- \" и разделяется новой строкой\nconst allTopics = items.map(item => \"- \" + item.json.UsedTopics).join('\\\\n');\n\n// Возвращаем один-единственный элемент с полем, содержащим все темы\nreturn [{\n  json: {\n    past_topics: allTopics\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "1b6efbc5-ed1c-4d8a-b6ac-53445891e649",
+      "name": "Code1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "fromGoogleSheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate an image": {
+      "main": [
+        [
+          {
+            "node": "Send a photo message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Generate an image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse JSON": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "fromGoogleSheet": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a photo message": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {},
+  "versionId": "67f25a53-7619-436b-9e93-f87835f52589",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "cdde1bcdbad107e5c35dbb736e8001978d7e19bcecc6fe1365bfaf63dc1f55bf"
+  },
+  "id": "Jc2nmYjqU7xpanFo",
+  "tags": [
+    {
+      "createdAt": "2025-07-09T14:53:19.255Z",
+      "updatedAt": "2025-07-09T14:53:19.255Z",
+      "id": "51MAohfMoaFOiaHQ",
+      "name": "рабочий"
+    },
+    {
+      "createdAt": "2025-07-23T10:10:40.619Z",
+      "updatedAt": "2025-07-23T10:10:40.619Z",
+      "id": "E4jrMTHif8Tl2lUS",
+      "name": "мой"
+    },
+    {
+      "createdAt": "2025-08-01T19:41:36.235Z",
+      "updatedAt": "2025-08-01T19:41:36.235Z",
+      "id": "kq7NEniLtWjoU8la",
+      "name": "НАСТРОЕННЫЙ"
+    }
+  ]
+}

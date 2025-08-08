@@ -1,0 +1,1076 @@
+{
+  "name": "4 RAG+Test 2",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -64,
+        -16
+      ],
+      "id": "eb831f32-d219-481a-85b5-edd18c184d76",
+      "name": "Telegram Trigger",
+      "webhookId": "efaeb28c-21da-4bdf-b998-fa03fe48b64b",
+      "credentials": {
+        "telegramApi": {
+          "id": "jCljrjuEbw5dK4wU",
+          "name": "4lakaton"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "o3-mini",
+          "mode": "list",
+          "cachedResultName": "o3-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        944,
+        112
+      ],
+      "id": "6c508e70-1bde-40a9-b6c6-fe2d259be5ac",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "VkC1ORX9TATCJGQ0",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "anthropic/claude-sonnet-4",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        944,
+        224
+      ],
+      "id": "04219818-1a31-431c-9edd-0c9319da6f49",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "IZNZj8CDo2Eh4c58",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.directAnswer }}",
+        "replyMarkup": "=none",
+        "forceReply": {},
+        "replyKeyboardOptions": {},
+        "replyKeyboardRemove": {},
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1376,
+        96
+      ],
+      "id": "b6dbc718-9cf6-47d9-b9ee-bae326d91a5f",
+      "name": "Send a text message",
+      "webhookId": "0eb30176-b6ec-40a5-bc54-f39f4c1a4dfb",
+      "credentials": {
+        "telegramApi": {
+          "id": "jCljrjuEbw5dK4wU",
+          "name": "4lakaton"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Получаем текст сообщения от пользователя\nconst message = $('Telegram Trigger').item.json.message.text.toLowerCase();\n\n// --- БАЗА ЗНАНИЙ ---\n// Здесь вы можете добавлять ключевые слова и ответы.\n\n// 1. Сначала определим готовые ответы\nconst answers = {\n  salary: 'Уровень заработной платы обсуждается индивидуально на собеседовании и зависит от вашего опыта и навыков.',\n  contacts: 'Для связи с HR, пожалуйста, напишите на почту: careers@latoken.com.',\n  office: 'Наши офисы находятся в Москве и Лондоне, но большинство позиций предполагают удаленный формат работы.'\n};\n\n// 2. Теперь к каждому ответу привяжем ключевые слова (включая синонимы)\nconst keywords = {\n  salary: ['зарплата', 'зп', 'доход', 'оплата', 'вознаграждение'],\n  contacts: ['контакты', 'связь', 'hr'],\n  office: ['офис', 'адрес']\n};\n\n// --- ЛОГИКА ПОИСКА (этот блок менять не нужно) ---\n\n$input.item.json.hasDirectAnswer = false;\n\n// Проходим по каждой категории ключевых слов\nfor (const category in keywords) {\n  // Проверяем каждый синоним из списка\n  for (const synonym of keywords[category]) {\n    if (message.includes(synonym)) {\n      // Если нашли совпадение, устанавливаем ответ и флаг\n      $input.item.json.directAnswer = answers[category];\n      $input.item.json.hasDirectAnswer = true;\n      break; // Выходим из цикла синонимов\n    }\n  }\n  if ($input.item.json.hasDirectAnswer) {\n    break; // Выходим из основного цикла\n  }\n}\n\n// Возвращаем результат\nreturn $input.item;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        0
+      ],
+      "id": "2f9b9e88-23e2-4d13-a6f1-c0e37379b488",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "94ab8ed7-3b68-4b9b-922d-52048d770a36",
+              "leftValue": "={{ $json.hasDirectAnswer }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        784,
+        0
+      ],
+      "id": "2609a1f0-ab1e-4021-b396-728e1617da43",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Telegram Trigger').item.json.message.text }}",
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "Ты — AI-ассистент для кандидатов в компанию LATOKEN. Твоя задача — отвечать на вопросы о компании, хакатоне и процессе найма.\n\nУ тебя есть два источника информации:\n1. Твоя основная база знаний о продуктах LATOKEN и хакатонах.\n2. Специальный инструмент `search_culture_deck`. Используй **только его**, когда тебя спрашивают о **корпоративной культуре, ценностях, миссии, принципах работы, обратной связи или стиле управления** в LATOKEN.\n\nВсегда отвечай вежливо и по делу. Синтезируй информацию, полученную из инструмента, в естественный и понятный ответ.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        976,
+        -80
+      ],
+      "id": "340c8492-dbd6-4e65-a601-60fae1738485",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Используй этот инструмент для поиска информации о корпоративной культуре, ценностях, миссии и принципах работы в Latoken.",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        1152,
+        240
+      ],
+      "id": "0088808a-bcbc-4fe6-be5f-c60a1878d9e3",
+      "name": "search_culture_deck",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Ag9eynq3thGeKmjE",
+          "name": "Consultant"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1152,
+        384
+      ],
+      "id": "370a8595-9b67-4bab-971d-c9abbe3642da",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "VkC1ORX9TATCJGQ0",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "Memory",
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        1104,
+        112
+      ],
+      "id": "4a7c1ec2-1010-4061-b567-7ddc61874623",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "y9eOSWwCqFeVVUV3",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "replyMarkup": "=none",
+        "forceReply": {},
+        "replyKeyboardOptions": {},
+        "replyKeyboardRemove": {},
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1536,
+        -128
+      ],
+      "id": "b4b6a9a9-f682-4942-ad01-f6d623fa3bcc",
+      "name": "Send a text message1",
+      "webhookId": "bee71004-e2a4-4daf-ac1d-4e5c6e246120",
+      "credentials": {
+        "telegramApi": {
+          "id": "jCljrjuEbw5dK4wU",
+          "name": "4lakaton"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3599004a-4393-4883-8888-a25803e209e3",
+              "leftValue": "={{ $('Get a row').item.json.correct_answer }}",
+              "rightValue": "={{ $('Telegram Trigger').item.json.message.text.toUpperCase() }}",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        912,
+        -336
+      ],
+      "id": "72595bf3-c2c2-4fbb-b6c2-428ee1c59d8f",
+      "name": "Проверка ответа"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "Верно! Отличный ответ)",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        -432
+      ],
+      "id": "5c1decbd-9bf1-4192-b726-2f830937a96b",
+      "name": "Send a text message2",
+      "webhookId": "0818fce2-7f88-4e90-a845-4707e5383447",
+      "credentials": {
+        "telegramApi": {
+          "id": "jCljrjuEbw5dK4wU",
+          "name": "4lakaton"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=Не совсем. Правильный ответ был: \"{{ $('Get a row').item.json.correct_answer }}\"",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        -272
+      ],
+      "id": "99dbaaec-5586-40fb-8eb1-e9152e302f04",
+      "name": "Send a text message3",
+      "webhookId": "3a0fe0b1-2983-4b7f-bede-7b4ce007fef4",
+      "credentials": {
+        "telegramApi": {
+          "id": "jCljrjuEbw5dK4wU",
+          "name": "4lakaton"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "conversations",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Telegram Trigger').item.json.message.chat.id }}"
+            },
+            {
+              "keyName": "state",
+              "condition": "eq"
+            },
+            {
+              "keyName": "correct_answer",
+              "condition": "eq"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "id",
+              "fieldValue": "={{ $('Telegram Trigger').item.json.message.chat.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1392,
+        -352
+      ],
+      "id": "9b97a852-487f-4267-b63d-7719de783eaf",
+      "name": "Update a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Ag9eynq3thGeKmjE",
+          "name": "Consultant"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('AI Agent').item.json.output || $('Code').item.json.directAnswer }}",
+        "options": {
+          "systemMessage": "=Твоя задача — сгенерировать один тестовый вопрос с 3-4 вариантами ответа на основе предоставленного текста.\n\nКонтекст: {{ $('AI Agent').item.json.output }}\n\nТы ОБЯЗАН вернуть ТОЛЬКО JSON-объект и ничего более. Не добавляй никаких объяснений, приветствий или ``````. Твой ответ должен быть валидным JSON, который можно сразу распарсить.\n\nФормат JSON должен быть строго таким:\n{\n  \"question\": \"Текст вопроса здесь\",\n  \"options\": [\"Вариант А\", \"Вариант Б\", \"Вариант В\"],\n  \"correctAnswer\": \"Точный текст правильного ответа, который есть в массиве options\"\n}\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        1712,
+        -128
+      ],
+      "id": "2bb8f3d2-8f38-43ca-b4cc-1ca67cfb9503",
+      "name": "AI Agent2"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "o3-mini",
+          "mode": "list",
+          "cachedResultName": "o3-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1712,
+        64
+      ],
+      "id": "8901351b-19ec-48c1-bf34-88ee2d5eae2d",
+      "name": "OpenAI Chat Model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "VkC1ORX9TATCJGQ0",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "Memory",
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        1840,
+        64
+      ],
+      "id": "b641691f-a00c-46b2-af1d-ec5bc48f1976",
+      "name": "Postgres Chat Memory2",
+      "credentials": {
+        "postgres": {
+          "id": "y9eOSWwCqFeVVUV3",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.item;\n\n// Захватываем основной ответ бота\nconst mainAnswer = $('AI Agent').item.json.output || $('Code').item.json.directAnswer || \"Не удалось получить ответ.\";\nitem.json.mainAnswer = mainAnswer;\n\nconst aiResponse = item.json.output;\n\ntry {\n  const data = JSON.parse(aiResponse);\n\n  const question = data.question;\n  // Делаем копию массива, чтобы можно было его изменять\n  let options = [...data.options];\n  const correctText = data.correctAnswer;\n\n  // --- НОВАЯ ЛОГИКА: ПЕРЕМЕШИВАЕМ ВАРИАНТЫ ОТВЕТОВ ---\n  // Алгоритм тасования Фишера — Йетса для надежной случайности\n  for (let i = options.length - 1; i > 0; i--) {\n    const j = Math.floor(Math.random() * (i + 1));\n    [options[i], options[j]] = [options[j], options[i]]; // Обмен элементов\n  }\n\n  // Находим новый индекс правильного ответа в перемешанном массиве\n  const correctIndex = options.findIndex(option => option.includes(correctText) || correctText.includes(option));\n\n  if (correctIndex !== -1) {\n    const letter = String.fromCharCode(65 + correctIndex);\n    // Формируем correctAnswer в формате \"Буква. Текст\"\n    item.json.correctAnswer = `${letter}. ${correctText}`;\n  } else {\n    // Запасной вариант, если что-то пошло не так\n    item.json.correctAnswer = `A. ${correctText}`;\n  }\n\n  // Форматируем итоговый вопрос, используя уже перемешанный массив\n  let formattedQuestion = `${question}\\n\\n`;\n  options.forEach((opt, index) => {\n    formattedQuestion += `${String.fromCharCode(65 + index)}. ${opt}\\n`;\n  });\n\n  item.json.testQuestion = formattedQuestion;\n\n} catch (e) {\n  console.log(\"AI вернул невалидный JSON:\", aiResponse);\n  item.json.testQuestion = \"Не удалось сгенерировать вопрос, попробуйте еще раз.\";\n  item.json.correctAnswer = null;\n}\n\nreturn [item];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        -128
+      ],
+      "id": "3e2984d9-5490-43ac-a6e0-39c1381a0eaa",
+      "name": "Code2"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=А теперь небольшой вопрос, чтобы проверить ваше понимание:{{ $json.testQuestion }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2272,
+        -128
+      ],
+      "id": "ad3182bd-6e35-4dc9-98aa-ec1bf4553eef",
+      "name": "Send a text message5",
+      "webhookId": "65dc4cb5-6927-4fd0-baa3-c1561db81c26",
+      "credentials": {
+        "telegramApi": {
+          "id": "jCljrjuEbw5dK4wU",
+          "name": "4lakaton"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "339e9a0c-0e10-47c5-bf75-4c32f192aa45",
+              "leftValue": "={{ $json.message.text }}",
+              "rightValue": "^[a-dA-D]$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        336,
+        -16
+      ],
+      "id": "78d7b31c-39d1-4665-9f51-033d407374d9",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "conversations",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "keyValue": "={{ $('Telegram Trigger').item.json.message.chat.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        544,
+        -160
+      ],
+      "id": "f4fe1eae-ab19-4cfa-9ed5-81ef793d77a1",
+      "name": "Get a row",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "Ag9eynq3thGeKmjE",
+          "name": "Consultant"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "conversations",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "id",
+              "fieldValue": "={{ $('Send a text message5').item.json.result.chat.id }}"
+            },
+            {
+              "fieldId": "state",
+              "fieldValue": "waiting_for_answer"
+            },
+            {
+              "fieldId": "correct_answer",
+              "fieldValue": "={{ $('Code2').item.json.correctAnswer }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2576,
+        -128
+      ],
+      "id": "25d46016-3110-4700-a33a-35e55efea3fd",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Ag9eynq3thGeKmjE",
+          "name": "Consultant"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "conversations",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Telegram Trigger').item.json.message.chat.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "id",
+              "fieldValue": "={{ $('Telegram Trigger').item.json.message.chat.id }}"
+            },
+            {
+              "fieldId": "correct_answer",
+              "fieldValue": "={{ $('Code2').item.json.correctAnswer }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2432,
+        -128
+      ],
+      "id": "5ecf6acc-466d-40c4-aa1b-f84419286a39",
+      "name": "Update a row1",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "Ag9eynq3thGeKmjE",
+          "name": "Consultant"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "Был рад помочь! Если появятся новые вопросы, обращайтесь.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        336,
+        -176
+      ],
+      "id": "531f8683-4937-4a4b-8159-da1e0740124e",
+      "name": "Send a text message4",
+      "webhookId": "1c2a57ee-2c35-4fda-89c8-8170308c1e5e",
+      "credentials": {
+        "telegramApi": {
+          "id": "jCljrjuEbw5dK4wU",
+          "name": "4lakaton"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Telegram Trigger').item.json.message.text }}",
+                    "rightValue": "/start",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "6bbaa61f-0961-4f88-8e3c-938918a21609"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "/start"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a3cf8a5d-a558-422b-9ab4-7fcbf3747894",
+                    "leftValue": "={{ $('Telegram Trigger').item.json.message.text }}",
+                    "rightValue": "^(ладно|хорошо|ок|окей|до связи|пока|до свидания|всего доброго|всего хорошего|удачи|бывай|спасибо|благодарю|спс|понял|поняла|ясно|принял|принято|договорились)$",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Конец диалога"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "412abcd7-fa9f-4bf9-a938-8dc2f6488a63",
+                    "leftValue": "={{ $('Telegram Trigger').item.json.message.text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Вопрос"
+            }
+          ]
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        112,
+        -32
+      ],
+      "id": "5a931c7a-2307-4f21-9b94-c91bcd6a8ec6",
+      "name": "Switch",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "Здравствуйте! Чем могу помочь вам сегодня? Если у вас есть вопросы о компании LATOKEN, хакатонах или процессе найма, с удовольствием отвечу",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        336,
+        -336
+      ],
+      "id": "e08deaf6-eddb-4030-81de-7412854d2341",
+      "name": "Send a text message6",
+      "webhookId": "5985c20e-ceed-48ed-932c-ad2f5fdfa548",
+      "credentials": {
+        "telegramApi": {
+          "id": "jCljrjuEbw5dK4wU",
+          "name": "4lakaton"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_culture_deck": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "search_culture_deck",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Проверка ответа": {
+      "main": [
+        [
+          {
+            "node": "Send a text message2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message2": {
+      "main": [
+        [
+          {
+            "node": "Update a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message3": {
+      "main": [
+        [
+          {
+            "node": "Update a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        []
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "Code2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory2": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code2": {
+      "main": [
+        [
+          {
+            "node": "Send a text message5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message5": {
+      "main": [
+        [
+          {
+            "node": "Update a row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a row": {
+      "main": [
+        []
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Get a row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a row": {
+      "main": [
+        [
+          {
+            "node": "Проверка ответа",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row": {
+      "main": [
+        []
+      ]
+    },
+    "Update a row1": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Send a text message6",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "09ba7fac-2e69-4f1b-accf-cc14323fa899",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "cdde1bcdbad107e5c35dbb736e8001978d7e19bcecc6fe1365bfaf63dc1f55bf"
+  },
+  "id": "O1cvLhZXRkPI65F2",
+  "tags": []
+}

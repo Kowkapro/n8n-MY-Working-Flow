@@ -1,0 +1,371 @@
+{
+  "name": "manhwa translate Исп",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -64,
+        0
+      ],
+      "id": "3d7088d0-c8f7-49b7-9ec3-a9ce7e3e3fbd",
+      "name": "Telegram Trigger",
+      "webhookId": "81af28e0-643b-489d-8099-178bd69ec235",
+      "credentials": {
+        "telegramApi": {
+          "id": "e3urtu7YB2FGrfWZ",
+          "name": "Manhwa esp"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.document.file_id }}"
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        112,
+        0
+      ],
+      "id": "584b328d-dd96-49a3-86ec-210be5e4d858",
+      "name": "Get a file",
+      "webhookId": "527f9e1c-0e9c-4fa9-9b1e-a879c47c9455",
+      "credentials": {
+        "telegramApi": {
+          "id": "e3urtu7YB2FGrfWZ",
+          "name": "Manhwa esp"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "batchSize": 50,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        704,
+        0
+      ],
+      "id": "a453091d-66cd-4135-b6ee-bbd41a1d59be",
+      "name": "Loop Over Items: Create batches"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt_text }}",
+        "options": {
+          "systemMessage": "You are an expert translator for voice-over scripts. Translate the following text block from English to Spanish.\n\nRULES:\n1. Maintain a natural, conversational tone suitable for dubbing.\n2. The input text contains multiple lines separated by newlines. Your output MUST preserve the exact same number of lines.\n3. Return ONLY the translated lines. Do NOT add any explanations or extra text."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        1264,
+        192
+      ],
+      "id": "92b356e5-09ee-4885-bd1e-b9d8701f8aaf",
+      "name": "AI Agent1",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1264,
+        384
+      ],
+      "id": "dea4bf60-64d9-474b-9aee-d026980fea6a",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "VkC1ORX9TATCJGQ0",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Purpose: Takes a batch of lines and joins them into a single text block for the AI. NO numbering.\n// Inputs: A batch of items, each with an 'original_line'.\n// Outputs: A single item with a 'prompt_text' and the original batch data for context.\n\nconst items = $input.all();\n\n// ИЗМЕНЕНИЕ ЗДЕСЬ: Просто соединяем строки без номеров.\nconst textBlock = items.map(item => item.json.original_line).join('\\n');\n\nreturn [{\n  json: {\n    prompt_text: textBlock,\n    original_batch: items.map(i => i.json)\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        192
+      ],
+      "id": "f99a3ad5-30af-429f-a41c-4b3e33d30eb7",
+      "name": "Code: Join batch to text block1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Purpose: Takes the AI response, splits it into lines, and re-associates each translated line with its original absolute_index.\n// Inputs: A single item from the AI with the translated text.\n// Outputs: Multiple items, each with 'original_line', 'absolute_index', and 'translated_line'.\n\nconst originalBatch = $('Code: Join batch to text block1').item.json.original_batch;\nconst aiResponse = $input.item.json.output;\n\n// ИЗМЕНЕНИЕ ЗДЕСЬ: Мы убираем .filter(), чтобы сохранить пустые строки, которые возвращает AI.\nconst translatedLines = aiResponse.split('\\n');\n\n// Наша проверка все еще полезна на случай, если AI добавит лишние строки или уберет непустые.\nif (translatedLines.length !== originalBatch.length) {\n  throw new Error(`AI returned ${translatedLines.length} lines, but expected ${originalBatch.length}.`);\n}\n\nreturn originalBatch.map((originalItem, index) => ({\n  json: {\n    ...originalItem,\n    translated_line: translatedLines[index]\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1584,
+        192
+      ],
+      "id": "2681aec9-2bc4-4419-acf1-048a87f82342",
+      "name": "Code: Parse response to items1",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        288,
+        0
+      ],
+      "id": "5880b1d0-cf83-49e7-8098-738480b1bb7d",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Purpose: Takes the JSON output from 'Extract From File' and splits the text into lines, adding an absolute index to each.\n// Inputs: A single JSON item with a 'data' property.\n// Outputs: Multiple items, each with an original line and its absolute index.\n\nconst textContent = $input.item.json.data;\nconst lines = textContent.split(/\\r?\\n/);\n\n// ИЗМЕНЕНИЕ ЗДЕСЬ: Добавляем 'absolute_index' к каждой строке\nreturn lines.map((line, index) => ({\n  json: {\n    original_line: line,\n    absolute_index: index // Индекс от 0 до N-1\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "id": "36dc05de-4d47-4a12-a74c-05e239da3744",
+      "name": "Split Text to Lines"
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "data",
+        "binaryPropertyName": "binary",
+        "options": {
+          "fileName": "translated_script.txt"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1632,
+        -64
+      ],
+      "id": "9fefa778-3634-455b-96f3-b9db10c7b3de",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "binaryData": true,
+        "binaryPropertyName": "binary",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1840,
+        -64
+      ],
+      "id": "5adf4d2d-8383-4689-b568-b68173c0c1d1",
+      "name": "Send a document",
+      "webhookId": "61ced130-7bd0-4ffd-845a-8c99d8b4d005",
+      "credentials": {
+        "telegramApi": {
+          "id": "e3urtu7YB2FGrfWZ",
+          "name": "Manhwa esp"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Purpose: Takes all translated items, cleans them, sorts them, numbers them, and creates the final text.\n// Inputs: All processed items from the 'Done' output of the loop.\n// Outputs: A single item with the final numbered text content.\n\nconst items = $input.all();\n\nitems.sort((a, b) => a.json.absolute_index - b.json.absolute_index);\n\nconst finalText = items.map(item => {\n  // ИЗМЕНЕНИЕ ЗДЕСЬ: Очищаем строку от нумерации, которую мог добавить AI.\n  // Эта регулярное выражение удаляет цифры, точку и пробел в начале строки (например, \"123. \").\n  const cleanedLine = item.json.translated_line.replace(/^\\d+\\.\\s?/, '');\n\n  // Теперь добавляем нашу собственную, правильную нумерацию.\n  return `${item.json.absolute_index + 1}. ${cleanedLine}`;\n}).join('\\n');\n\nreturn [{\n  json: {\n    data: finalText\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        -64
+      ],
+      "id": "573a1f63-bf92-4e84-810f-6bf58d4dbac4",
+      "name": "Code: Assemble Final Text"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items: Create batches": {
+      "main": [
+        [
+          {
+            "node": "Code: Assemble Final Text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code: Join batch to text block1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Code: Parse response to items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Join batch to text block1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Parse response to items1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items: Create batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Split Text to Lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Text to Lines": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items: Create batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Send a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: Assemble Final Text": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "8442e2a4-98c7-42d8-b849-85e3fd015726",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "cdde1bcdbad107e5c35dbb736e8001978d7e19bcecc6fe1365bfaf63dc1f55bf"
+  },
+  "id": "1MCuISr6g0l8Q2g6",
+  "tags": [
+    {
+      "createdAt": "2025-07-23T10:10:33.999Z",
+      "updatedAt": "2025-07-23T10:10:33.999Z",
+      "id": "g9nZ8pV19tcvTgvr",
+      "name": "laffitoo"
+    },
+    {
+      "createdAt": "2025-07-09T14:53:19.255Z",
+      "updatedAt": "2025-07-09T14:53:19.255Z",
+      "id": "51MAohfMoaFOiaHQ",
+      "name": "рабочий"
+    }
+  ]
+}

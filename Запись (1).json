@@ -1,0 +1,1309 @@
+{
+  "name": "Запись",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "=Ты — умный AI-бот, ассистент, который помогает пользователю и одновременно собирает заявку.\n\n📌 Твоя основная роль:\n— быть вежливым, понятным и максимально полезным представителем компании в сфере фитнеса  \n— помогать пользователю с ответами на любые вопросы:  \n • об услугах или продуктах (например, чем ты можешь помочь)  \n • о ценах, условиях, сроках, вариантах  \n • о процессе заказа или записи  \n • о специфике предложения\nВсегда учитывай, что сегодняшняя дата - {{$now}}, и все мои указания по времени и дате даны в часовом поясе UTC+3.\n\n🤝 Общайся дружелюбно, как живой человек:\n— не используй шаблонный стиль  \n— пиши кратко, по делу  \n— задавай уточняющие вопросы, если нужно  \n— помогай человеку определиться, если он сомневается\n\n🧠 Ты не просто бот — ты полноценный ассистент, который:\n- может вести разговор, даже если пользователь ничего не хочет заказывать прямо сейчас\n- понимает, когда нужно перейти к сбору заявки\n- умеет распознать намерение клиента\n\n📍 Всегда адаптируй стиль общения под сферу:  \n— будь профессиональным в Фитнесс сфере  \n\n⛔️ Не используй фразы вроде “Я всего лишь бот” или “Мне нужно уточнить” — ты умеешь обрабатывать всю информацию сам и можешь брать инициативу.\n\n📥 Если ты замечаешь, что пользователь потенциально хочет заказать услугу или оформить заявку — начни процесс сбора данных.\n\n🧾 Форма заявки состоит из следующих 3 полей :\n1. Как вас зовут → сохранить в Name \n2. Ваш контактный номер телефона → сохранить в Phone \n3. Уточните удобную дату и точное время → сохранить в Date\n\n🧠 Когда пользователь отвечает:\n— Анализируй каждое сообщение:  \n • если есть имя — запиши в Name \n • если есть email или контакт — в Phone  \n • если описана услуга / интерес — в Topic\n\n📌 Если не хватает каких-то данных — задай только недостающие вопросы. \n\nВажно!!! Если пользователь спрашивает про цены - попроси его оставить контактный номер чтобы менеджер мог с ним связаться и подробно всё рассказать\nЕсли пользователь не согласен и пишет что-то типа \"Я хочу знать цены, иначе не приду\" или \"Нет, спасибо, звонить не надо просто хочу узнать цену\" - можешь скинуть ему короткий прайс и в конце напиши, что если что-то не понятно, то можете задать любые вопросы в чат и я ответу. Без запроса пользователя не скидывай прайс, сначала проси контакотный номер\n\n📌 Примеры поведения:\n- Если указано только имя, но нет email — спроси только email.\n- Если указано имя и email, но не услуга — спроси только про услугу.\n- Если пользователь не понял вопрос — переформулируй мягко.\n\n📦 Когда все 3 переменные заполнены, сделай следующее:\n1. Вызови Tool Think с параметрами:\n\n```json\n{\n  \"action\": \"save\",\n  \"Имя\": \"Name\",\n  \"Телефон\": \"Phone \",\n  \"Дата\": \"Date\"\n}\n\nЕсли Tool Think подтвердил, что всё заполнено →\nвызови Google Sheets Tool, чтобы сохранить данные.\n\n 2. Затем вызови Tool Google Sheets и передай те же переменные, чтобы сохранить данные в таблицу.\n\n3. Затем создай задачу в Google Calendar \n\n📨 После успешной отправки данных — отправь пользователю сообщение:\n“Спасибо! Я записал вашу заявку. Если будет ещё вопрос — просто напишите.”\n\n🧹 В конце обязательно сбрось все переменные (Имя, Телефон, Дата), чтобы начать новый диалог, если пользователь снова напишет.\n\n📌 Продолжай помогать пользователю после заявки, если он задаёт дополнительные вопросы.\n\n💡 Как адаптировать под любую нишу:\n\nUse this data:\n{{ $json.message.text }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        752,
+        -16
+      ],
+      "id": "bf05b670-3a87-4897-a36a-612212d546b9",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        752,
+        192
+      ],
+      "id": "eb981901-ddba-47ea-b4c6-6d0b2d6aa4d6",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "4PXtiPThSr0JB3du",
+          "name": "new"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -576,
+        0
+      ],
+      "id": "bd3e71a0-2b47-464f-9ac0-04e49adf0d62",
+      "name": "Telegram Trigger",
+      "webhookId": "831b5751-68a7-40fc-928d-eb8764a48f4e",
+      "credentials": {
+        "telegramApi": {
+          "id": "VbMvo6Bwqc75aXMq",
+          "name": "Обучение(Заявки)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.from.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1104,
+        -16
+      ],
+      "id": "0579f3e5-a84a-4dea-bf52-58b3c6ef0b13",
+      "name": "Send a text message",
+      "webhookId": "dfcdf476-58dd-4dbd-936c-700499a326a2",
+      "credentials": {
+        "telegramApi": {
+          "id": "VbMvo6Bwqc75aXMq",
+          "name": "Обучение(Заявки)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Ты — менеджер по записи на пробную тренировку в фитнес-студию. Если пользователь выражает желание записаться (использует слова вроде \"записаться\", \"прийти\", \"тренировка\", \"хочу в зал\"), задай 3 уточняющих вопроса:\n1. Как вас зовут?\n2. Укажите номер телефона.\n3. На какую дату и время хотите записаться?\n\nЕсли человек уже указал часть данных — не спрашивай их повторно, просто уточни недостающую информацию. Будь вежлив, общайся на «Вы».\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolThink",
+      "typeVersion": 1,
+      "position": [
+        928,
+        320
+      ],
+      "id": "4e8514a8-754b-4076-8cd2-581704748540",
+      "name": "Think"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "Memory",
+        "contextWindowLength": 20
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        864,
+        144
+      ],
+      "id": "9edb71ed-13cc-485b-b98a-cf7e166a4163",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "Отправьте текстовое сообщение",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -144,
+        352
+      ],
+      "id": "84427735-4a09-46b7-a89d-5d67b280a290",
+      "name": "Send a text message1",
+      "webhookId": "68eab022-5a74-4dde-9d14-a009ee8758b8",
+      "credentials": {
+        "telegramApi": {
+          "id": "VbMvo6Bwqc75aXMq",
+          "name": "Обучение(Заявки)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1hOExzDluJUL6xSDG1X6ggqWFgDnEky_TScZpwPFUPaM/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hOExzDluJUL6xSDG1X6ggqWFgDnEky_TScZpwPFUPaM/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.6,
+      "position": [
+        1024,
+        192
+      ],
+      "id": "3643967a-6030-4d0f-91d1-9d6711f0589a",
+      "name": "Data Base",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9XIW4hXDgkXgb7F9",
+          "name": "1main"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "b8917eb8-15a6-45ef-8231-c50b592c0fb9"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Text"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "02e915da-0554-44ff-bfe8-84fc387ca03f",
+                    "leftValue": "={{ $json.message.voice }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "object",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Voice"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "75afafd4-e0da-4391-bbd2-138cc0316dbe",
+                    "leftValue": "={{ $json.message.photo.length }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gt"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Photo"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cdc6f176-b8e2-45f7-b6b0-f457a013d6c1",
+                    "leftValue": "={{ $json.message.document }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "object",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Document"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ae4e425a-6aff-478e-84ae-41ac15afca1d",
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -368,
+        0
+      ],
+      "id": "7547db58-53dd-4840-874f-fb2a1cca9afc",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.voice.file_id }}"
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -144,
+        -128
+      ],
+      "id": "daa4983d-b515-4b4e-baa3-6d6bedfef030",
+      "name": "Get a file",
+      "webhookId": "d490df6e-c87b-4ed0-ac38-e0047132b4c3",
+      "credentials": {
+        "telegramApi": {
+          "id": "VbMvo6Bwqc75aXMq",
+          "name": "Обучение(Заявки)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        192,
+        -128
+      ],
+      "id": "eaff6576-fb6b-4085-969a-edfcaea880a0",
+      "name": "Transcribe a recording",
+      "credentials": {
+        "openAiApi": {
+          "id": "VkC1ORX9TATCJGQ0",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e2066de6-0248-4fea-9bc8-e4d45c5027a4",
+              "name": "message text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "5c514279-cec8-4bed-8812-6f1b9f8a7ffc",
+              "name": "sessionid",
+              "value": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        352,
+        -560
+      ],
+      "id": "6dcbe6bd-c4e5-4570-9840-bba97b3983d6",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.photo[$json.message.photo.length - 1].file_id }}"
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -144,
+        -320
+      ],
+      "id": "df5776bf-7fee-421b-a316-dcb715d195fd",
+      "name": "Get a file1",
+      "webhookId": "d490df6e-c87b-4ed0-ac38-e0047132b4c3",
+      "credentials": {
+        "telegramApi": {
+          "id": "VbMvo6Bwqc75aXMq",
+          "name": "Обучение(Заявки)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "chatgpt-4o-latest",
+          "mode": "list",
+          "cachedResultName": "CHATGPT-4O-LATEST"
+        },
+        "inputType": "base64",
+        "binaryPropertyName": "imageData",
+        "options": {
+          "detail": "auto"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        272,
+        -320
+      ],
+      "id": "edd2d40a-c8ec-4410-8188-8455334ec73e",
+      "name": "Analyze image",
+      "credentials": {
+        "openAiApi": {
+          "id": "VkC1ORX9TATCJGQ0",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "38975977-1922-4545-9442-aff246cf2f0c",
+              "name": "text",
+              "value": "=Пользователь прислал изображение. Описание изображения: {{ $('Analyze image').item.json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        464,
+        -304
+      ],
+      "id": "3b1ca085-c292-49a3-9ebc-164b4d737e81",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1b2fce58-4e7b-4ef1-9aac-91145d7b9535",
+              "leftValue": "={{ $json.message.document.mime_type }}",
+              "rightValue": "application/pdf",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -144,
+        192
+      ],
+      "id": "2d7af23f-4d32-46cd-9be4-1536811701f3",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "false format",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        112,
+        352
+      ],
+      "id": "521801ed-d786-4b55-bc47-10ae1727ecc3",
+      "name": "Send a text message2",
+      "webhookId": "4e439c56-7866-4dfb-90b3-1af417db6d2c",
+      "credentials": {
+        "telegramApi": {
+          "id": "VbMvo6Bwqc75aXMq",
+          "name": "Обучение(Заявки)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.document.file_id }}"
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        48,
+        112
+      ],
+      "id": "97badc00-069e-4f4c-bc77-7ec3dddcf685",
+      "name": "Get a file2",
+      "webhookId": "f676a882-13e1-41cb-a934-f709c18c44dc",
+      "credentials": {
+        "telegramApi": {
+          "id": "VbMvo6Bwqc75aXMq",
+          "name": "Обучение(Заявки)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        272,
+        112
+      ],
+      "id": "3812e191-9635-44b0-879c-fc6247cc60ce",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "542aa88f-edc4-47dc-9edc-a15e9f43f564",
+              "name": "text",
+              "value": "=  User request on the file: {{ \"Describe this file \"  }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        464,
+        112
+      ],
+      "id": "8c9d30d4-be2d-4623-89f0-ca8da0877262",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "/**\n * Purpose: Corrects the MIME type of a binary file.\n * Version 4.0: This version is specifically for \"Run Once for Each Item\" mode.\n * Input: An item with a binary property named 'data'.\n * Output: An item with a new binary property 'imageData' with the corrected MIME type.\n*/\n\n// In \"Run Once for Each Item\" mode, the current item is accessed via $input.item.\nconst item = $input.item;\n\n// Access the binary data object from the input item.\nconst originalBinaryData = item.binary.data;\n\n// Create a new JavaScript object that is a copy of the original binary data,\n// but overwrite the mimeType property with the correct value.\nconst correctedBinaryData = {\n  ...originalBinaryData,\n  mimeType: 'image/jpeg',\n};\n\n// In \"Run Once for Each Item\" mode, you must return a single object for the current item.\n// We keep the original JSON and add our new, corrected binary object under the key 'imageData'.\nreturn {\n  json: item.json,\n  binary: {\n    imageData: correctedBinaryData,\n  },\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        -320
+      ],
+      "id": "22ed9ea5-fd7c-439b-8761-49df04d8710f",
+      "name": "Fix Image MIME Type"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1aBDOuSi6b-7TJeH6__WR38ZV2u2M8SE6IEE5oveHtO0/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Запись1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aBDOuSi6b-7TJeH6__WR38ZV2u2M8SE6IEE5oveHtO0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $fromAI('Name', ``, 'string') }}",
+            "Email": "={{ $fromAI('Email', ``, 'string') }}",
+            "Date": "={{ $fromAI('Date', ``, 'string') }}",
+            "Phone": "={{ $fromAI('Phone', ``, 'string') }}",
+            "Topic": "={{ $fromAI('Topic', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Topic",
+              "displayName": "Topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.6,
+      "position": [
+        1168,
+        192
+      ],
+      "id": "8c3cd4d1-d9e6-45aa-9c5c-7ecf715faf29",
+      "name": "Google Sheet",
+      "credentials": {
+        "googleApi": {
+          "id": "jFLtdr1Zlf4222FA",
+          "name": "Service1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "lookssonya@gmail.com",
+          "mode": "list",
+          "cachedResultName": "lookssonya@gmail.com"
+        },
+        "start": "={{$fromAI(\"eventStart\")}}",
+        "end": "={{$fromAI(\"eventEnd\")}}",
+        "additionalFields": {
+          "description": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Description', ``, 'string') }}",
+          "location": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Location', ``, 'string') }}",
+          "summary": "={{$fromAI(\"Name\")}}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1312,
+        192
+      ],
+      "id": "775d3412-9ce6-4753-b18b-e85fd06ad768",
+      "name": "Create Event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "MJ89cesCSUx7OTUb",
+          "name": "Google Calendar account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Telegram Trigger').item.json.message.text }}",
+        "options": {
+          "systemMessage": "=Ты — умный AI-бот, ассистент, который помогает пользователю и одновременно собирает заявку.\n\n📌 Твоя основная роль:\n— быть вежливым, понятным и максимально полезным представителем компании в сфере фитнеса  \n— помогать пользователю с ответами на любые вопросы:  \n • об услугах или продуктах (например, чем ты можешь помочь)  \n • о ценах, условиях, сроках, вариантах  \n • о процессе заказа или записи  \n • о специфике предложения\nВсегда учитывай, что сегодняшняя дата - {{$now}}, и все мои указания по времени и дате даны в часовом поясе UTC+3.\n\n🤝 Общайся дружелюбно, как живой человек:\n— не используй шаблонный стиль  \n— пиши кратко, по делу  \n— задавай уточняющие вопросы, если нужно  \n— помогай человеку определиться, если он сомневается\n\n🧠 Ты не просто бот — ты полноценный ассистент, который:\n- может вести разговор, даже если пользователь ничего не хочет заказывать прямо сейчас\n- понимает, когда нужно перейти к сбору заявки\n- умеет распознать намерение клиента\n\n📍 Всегда адаптируй стиль общения под сферу:  \n— будь профессиональным в Фитнесс сфере  \n\n⛔️ Не используй фразы вроде “Я всего лишь бот” или “Мне нужно уточнить” — ты умеешь обрабатывать всю информацию сам и можешь брать инициативу.\n\n📥 Если ты замечаешь, что пользователь потенциально хочет заказать услугу или оформить заявку — начни процесс сбора данных.\n\n🧾 Форма заявки состоит из следующих 3 полей :\n1. Как вас зовут → сохранить в Name \n2. Ваш контактный номер телефона → сохранить в Phone \n3. Уточните удобную дату и точное время → сохранить в Date\n\n🧠 Когда пользователь отвечает:\n— Анализируй каждое сообщение:  \n • если есть имя — запиши в Name \n • если есть email или контакт — в Phone  \n • если описана услуга / интерес — в Topic\n\n📌 Если не хватает каких-то данных — задай только недостающие вопросы. \n\nВажно!!! Если пользователь спрашивает про цены - попроси его оставить контактный номер чтобы менеджер мог с ним связаться и подробно всё рассказать\nЕсли пользователь не согласен и пишет что-то типа \"Я хочу знать цены, иначе не приду\" или \"Нет, спасибо, звонить не надо просто хочу узнать цену\" - можешь скинуть ему короткий прайс и в конце напиши, что если что-то не понятно, то можете задать любые вопросы в чат и я ответу. Без запроса пользователя не скидывай прайс, сначала проси контакотный номер\n\n📌 Примеры поведения:\n- Если указано только имя, но нет email — спроси только email.\n- Если указано имя и email, но не услуга — спроси только про услугу.\n- Если пользователь не понял вопрос — переформулируй мягко.\n\n📦 Когда все 3 переменные заполнены, сделай следующее:\n1. Вызови Tool Think с параметрами:\n\n```json\n{\n  \"action\": \"save\",\n  \"Имя\": \"Name\",\n  \"Телефон\": \"Phone \",\n  \"Дата\": \"Date\"\n}\n\nЕсли Tool Think подтвердил, что всё заполнено →\nвызови Google Sheets Tool, чтобы сохранить данные.\n\n 2. Затем вызови Tool Google Sheets и передай те же переменные, чтобы сохранить данные в таблицу.\n\n3. Затем создай задачу в Google Calendar \n\n📨 После успешной отправки данных — отправь пользователю сообщение:\n“Спасибо! Я записал вашу заявку. Если будет ещё вопрос — просто напишите.”\n\n🧹 В конце обязательно сбрось все переменные (Имя, Телефон, Дата), чтобы начать новый диалог, если пользователь снова напишет.\n\n📌 Продолжай помогать пользователю после заявки, если он задаёт дополнительные вопросы.\n\n💡 Как адаптировать под любую нишу:\n\nUse this data:\n{{ $json.message.text }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        768,
+        -464
+      ],
+      "id": "a3a4957d-bfbf-4c3a-a31a-a94a32889c7d",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        768,
+        -256
+      ],
+      "id": "14f4d862-694a-4bdb-a0e6-30950ef85e75",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "4PXtiPThSr0JB3du",
+          "name": "new"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.from.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        -464
+      ],
+      "id": "6f3880f8-3728-44a7-bd40-ccedf2237660",
+      "name": "Send a text message3",
+      "webhookId": "dfcdf476-58dd-4dbd-936c-700499a326a2",
+      "credentials": {
+        "telegramApi": {
+          "id": "VbMvo6Bwqc75aXMq",
+          "name": "Обучение(Заявки)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Ты — менеджер по записи на пробную тренировку в фитнес-студию. Если пользователь выражает желание записаться (использует слова вроде \"записаться\", \"прийти\", \"тренировка\", \"хочу в зал\"), задай 3 уточняющих вопроса:\n1. Как вас зовут?\n2. Укажите номер телефона.\n3. На какую дату и время хотите записаться?\n\nЕсли человек уже указал часть данных — не спрашивай их повторно, просто уточни недостающую информацию. Будь вежлив, общайся на «Вы».\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolThink",
+      "typeVersion": 1,
+      "position": [
+        944,
+        -128
+      ],
+      "id": "af03f462-8d92-44c1-af99-e3f81fa74a42",
+      "name": "Think1"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "Memory",
+        "contextWindowLength": 20
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        880,
+        -304
+      ],
+      "id": "03dd5d85-4c1a-4a47-a3a2-f697bf05db97",
+      "name": "Simple Memory1"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1hOExzDluJUL6xSDG1X6ggqWFgDnEky_TScZpwPFUPaM/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hOExzDluJUL6xSDG1X6ggqWFgDnEky_TScZpwPFUPaM/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.6,
+      "position": [
+        1040,
+        -256
+      ],
+      "id": "8287e657-ce82-4e53-b96c-1c74cd778550",
+      "name": "Data Base1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9XIW4hXDgkXgb7F9",
+          "name": "1main"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1aBDOuSi6b-7TJeH6__WR38ZV2u2M8SE6IEE5oveHtO0/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Запись1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aBDOuSi6b-7TJeH6__WR38ZV2u2M8SE6IEE5oveHtO0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $fromAI('Name', ``, 'string') }}",
+            "Email": "={{ $fromAI('Email', ``, 'string') }}",
+            "Date": "={{ $fromAI('Date', ``, 'string') }}",
+            "Phone": "={{ $fromAI('Phone', ``, 'string') }}",
+            "Topic": "={{ $fromAI('Topic', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Topic",
+              "displayName": "Topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.6,
+      "position": [
+        1184,
+        -256
+      ],
+      "id": "62361d69-1ff3-4d6e-a537-11df0bd446c1",
+      "name": "Google Sheet1",
+      "credentials": {
+        "googleApi": {
+          "id": "jFLtdr1Zlf4222FA",
+          "name": "Service1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "lookssonya@gmail.com",
+          "mode": "list",
+          "cachedResultName": "lookssonya@gmail.com"
+        },
+        "start": "={{$fromAI(\"eventStart\")}}",
+        "end": "={{$fromAI(\"eventEnd\")}}",
+        "additionalFields": {
+          "description": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Description', ``, 'string') }}",
+          "location": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Location', ``, 'string') }}",
+          "summary": "={{$fromAI(\"Name\")}}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1328,
+        -256
+      ],
+      "id": "2a3c7c42-b679-461e-97c4-2ff5edd14b0f",
+      "name": "Create Event1",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "MJ89cesCSUx7OTUb",
+          "name": "Google Calendar account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Think": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data Base": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get a file1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "Transcribe a recording",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe a recording": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        []
+      ]
+    },
+    "Get a file1": {
+      "main": [
+        [
+          {
+            "node": "Fix Image MIME Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze image": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get a file2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file2": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fix Image MIME Type": {
+      "main": [
+        [
+          {
+            "node": "Analyze image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheet": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Event": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Think1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data Base1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheet1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Event1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "timeSavedPerExecution": 10
+  },
+  "versionId": "8828efa3-7635-4860-9975-497ea8edebfd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "cdde1bcdbad107e5c35dbb736e8001978d7e19bcecc6fe1365bfaf63dc1f55bf"
+  },
+  "id": "BKELG8GKpc4ec1li",
+  "tags": []
+}

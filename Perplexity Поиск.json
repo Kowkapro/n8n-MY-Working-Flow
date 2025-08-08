@@ -1,0 +1,133 @@
+{
+  "name": "Perplexity Поиск",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -16,
+        0
+      ],
+      "id": "1c60f45e-9883-4884-8a38-9ee9a9a29c82",
+      "name": "When chat message received",
+      "webhookId": "a5fbc444-5bb0-43cf-897e-823ca0b01481"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Ты топ сейлер на Wildberries\nтвоя задача  искать необходимую информацию с помощью perplexity"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "39b58a71-0661-4114-8f06-e9c39a12df7b",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        192
+      ],
+      "id": "bc501f94-7336-4e81-acc7-50d73d88912b",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "VkC1ORX9TATCJGQ0",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "messages": {
+          "message": [
+            {
+              "content": "={{ $json.chatInput }}"
+            }
+          ]
+        },
+        "options": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.perplexityTool",
+      "typeVersion": 1,
+      "position": [
+        384,
+        224
+      ],
+      "id": "be5abdc0-5ca5-4cdc-b1a1-eb989dd16053",
+      "name": "Message a model in Perplexity",
+      "credentials": {
+        "perplexityApi": {
+          "id": "6Evu9m6EW0Qe80Iq",
+          "name": "Perplexity pro(13/07/26)"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model in Perplexity": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d99e2d58-aed0-40c7-b8bd-02275720a872",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "cdde1bcdbad107e5c35dbb736e8001978d7e19bcecc6fe1365bfaf63dc1f55bf"
+  },
+  "id": "hhWe3r7TKB8Fl0M5",
+  "tags": []
+}

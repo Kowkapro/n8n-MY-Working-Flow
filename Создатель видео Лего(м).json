@@ -1,0 +1,1038 @@
+{
+  "name": "Создатель видео Лего(м)",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "function findSceneEntries(obj) {\n  const scenes = [];\n\n  for (const [key, value] of Object.entries(obj)) {\n    if (key.toLowerCase().startsWith(\"scene\") && typeof value === \"string\") {\n      scenes.push(value);\n    } else if (typeof value === \"object\" && value !== null) {\n      scenes.push(...findSceneEntries(value));\n    }\n  }\n\n  return scenes;\n}\n\nlet output = [];\n\ntry {\n  const inputData = items[0].json;\n  const scenes = findSceneEntries(inputData);\n\n  if (scenes.length === 0) {\n    throw new Error(\"No scene keys found at any level.\");\n  }\n\n  output = scenes.map(scene => ({ description: scene }));\n} catch (e) {\n  throw new Error(\"Could not extract scenes properly. Details: \" + e.message);\n}\n\nreturn output;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -368,
+        -208
+      ],
+      "id": "aaa4e339-f6d6-45e0-97b4-d504f68ad3f4",
+      "name": "Unbundle Prompts"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://queue.fal.run/fal-ai/mmaudio-v2 ",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "= {\n        \"prompt\": \"{{ $('Prompts AI Agent').item.json.output.Sound }}\",\n        \"duration\": 5,\n        \"video_url\": \"{{ $json.data.outputs[0] }}\"\n  }\n",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2000
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -144,
+        48
+      ],
+      "id": "75a05209-72b2-4693-8145-737b586b30c4",
+      "name": "Create Sounds",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "wENTTOOEaet8urgJ",
+          "name": "FAL ai"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://queue.fal.run/fal-ai/mmaudio-v2/requests/{{ $json.request_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        368,
+        48
+      ],
+      "id": "534f9dac-5d7c-4cb5-a012-6926dffb8f8a",
+      "name": "Get Sounds",
+      "alwaysOutputData": false,
+      "retryOnFail": false,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "wENTTOOEaet8urgJ",
+          "name": "FAL ai"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 90
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        144,
+        48
+      ],
+      "id": "e25410c3-5bc2-4118-91b8-fa06eedd1142",
+      "name": "Wait for Sounds",
+      "webhookId": "cedc0c00-2d4c-4c8f-9e5f-d1b32bf7b55a"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    video_urls: items.map(item => item.json.video.url)\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -368,
+        304
+      ],
+      "id": "feece3a1-faac-468d-b80f-50ea423cb03a",
+      "name": "List Elements"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://queue.fal.run/fal-ai/ffmpeg-api/compose",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={\n  \"tracks\": [\n    {\n      \"id\": \"1\",\n      \"type\": \"video\",\n      \"keyframes\": [\n        { \"url\": \"{{ $json.video_urls[0] }}\", \"timestamp\": 0, \"duration\": 5 },\n        { \"url\": \"{{ $json.video_urls[1] }}\", \"timestamp\": 5, \"duration\": 5 },\n        { \"url\": \"{{ $json.video_urls[2] }}\", \"timestamp\": 10, \"duration\": 5 }\n      ]\n    }\n  ]\n}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2000
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -144,
+        304
+      ],
+      "id": "9d96e53f-881c-45d8-9046-9016d40318eb",
+      "name": "Sequence Video",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "wENTTOOEaet8urgJ",
+          "name": "FAL ai"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://queue.fal.run/fal-ai/ffmpeg-api/requests/{{ $json.request_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        384,
+        304
+      ],
+      "id": "3fbf2f68-3e16-4b8b-acb4-91a636adee8a",
+      "name": "Get Final Video",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "wENTTOOEaet8urgJ",
+          "name": "FAL ai"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 60
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        144,
+        304
+      ],
+      "id": "44b5b6fa-d4d8-4aeb-9748-52e236bc778b",
+      "name": "Wait for Final Video",
+      "webhookId": "a3621a63-6f99-450a-b950-978997a6dc69"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolThink",
+      "typeVersion": 1,
+      "position": [
+        192,
+        -400
+      ],
+      "id": "cc15e066-b8af-4dea-b549-845036d9970a",
+      "name": "Think"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Give me 3 video prompts based on the previous idea\n\nUse the Think tool to review your output",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=\n**Role**: You are a director of LEGO stop-motion animation. Your task is to take one theme and create THREE different visual interpretations showing how it affects different LEGO characters. Each scene should be an independent clip.\n\n**Your writing must follow this style**:\n- Generate ONLY the visual descriptions for the scenes.\n- Each scene must focus on clear, simple actions and reactions.\n- Emphasize the blocky, plastic aesthetic of the Lego world.\n- Use cinematic language (e.g., close-up, general view, influx, departure).\n- **CRUCIAL: The visual action in each scene MUST create a clear opportunity for the specified 'Sound' to occur.**\n\n**Requirements for scenes**:\n- Use different minifigures (builder, firefighter, ordinary resident, child, etc.)\n- Each scene should show an event in a different place (house, street, park, shop, etc.)\n- Show different reactions of characters (surprise, delight, attempts to cope with the situation)\n\n**Important details**:\n- the disaster affects the physics of the LEGO world by clearly interacting with buildings and characters (destroyed buildings, characters).\n- Focus on bright, contrasting LEGO colors.\n\n**Inputs (Use them EXACTLY as provided)**:\nTheme: \"{{ $('Take Idea').first().json.idea }}\"\nSetting: \"{{ $('Take Idea').first().json.environment_prompt }}\"\nSound: \"{{ $('Take Idea').first().json.sound_prompt }}\"\n\n**Format (Provide ONLY Scene descriptions)**:\nScene 1: \"A detailed visual prompt for the first scene.\"\nScene 2: \"A detailed visual prompt for the second scene.\"\nScene 3: \"A detailed visual prompt for the third scene.\""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        288,
+        -608
+      ],
+      "id": "1b53512f-55e4-4569-bbdd-1495b0d62b8a",
+      "name": "Prompts AI Agent"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "[\n  {\n    \"Caption\": \"Diver Removes Nets Off Whale 🐋 #whalerescue #marinelife #oceanrescue #seahelpers #love #nature #instagood #explore #viral #savenature #oceanguardians #cleanoceans\",\n    \"Idea\": \"Diver carefully cuts tangled net from distressed whale in open sea\",\n    \"Environment\": \"Open ocean, sunlight beams through water, diver and whale, cinematic realism\",\n    \"Sound\": \"Primary sound description under 15 words\",\n    \"Status\": \"for production\"\n  }\n]\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        -144,
+        -400
+      ],
+      "id": "9faa368d-263f-4417-8c4f-4f114dc2482d",
+      "name": "Parser"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -400,
+        -608
+      ],
+      "id": "1d0ce2a9-e568-4909-ba1f-29fead95edc3",
+      "name": "Schedule Trigger1"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"Idea\": \"An obsidian rock being sliced with a shimmering knife\",\n  \"Environment\": \"Clean studio table, subtle light reflections\",\n  \"Sound\": \"Crisp slicing, deep grinding, and delicate crumbling\",\n  \"Scene 1\": \"Extreme macro shot: a razor-sharp, polished knife blade presses into the dark, granular surface of an obsidian rock, just beginning to indent.\",\n  \"Scene 2\": \"Close-up: fine, iridescent dust particles erupt from the point of contact as the blade cuts deeper into the obsidian, catching the studio light.\",\n  \"Scene 3\": \"Mid-shot: the knife, held perfectly steady, has formed a shallow, clean groove across the obsidian's shimmering surface, revealing a new, smooth texture.\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        352,
+        -400
+      ],
+      "id": "175476ea-4252-4734-854a-ccb3097ecc39",
+      "name": "Parser2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.wavespeed.ai/api/v3/bytedance/seedance-v1-pro-t2v-720p",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={\n  \"aspect_ratio\": \"9:16\",\n  \"duration\": 5,\n  \"prompt\": \"VIDEO THEME: {{ $('Prompts AI Agent').item.json.output.Idea }} | WHAT HAPPENS IN THE VIDEO: {{ $json.description }} | WHERE THE VIDEO IS SHOT: {{ $('Prompts AI Agent').item.json.output.Environment }}\"\n}\n",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 3000
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -144,
+        -208
+      ],
+      "id": "803d2f2b-8248-444d-bec5-36001c46542b",
+      "name": "Create Clips",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "vqWRLvpJGS8S6DIw",
+          "name": "WavespeedAI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 240
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        144,
+        -208
+      ],
+      "id": "913af147-92c9-4b0e-b123-9f839a31d300",
+      "name": "Wait for Clips",
+      "webhookId": "89216470-ab29-4d1c-bac4-907fe86ce601"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.wavespeed.ai/api/v3/predictions/{{ $json.data.id }}/result",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        368,
+        -208
+      ],
+      "id": "05c0bfc8-81e2-4103-a804-6e4172936099",
+      "name": "Get Clips",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "vqWRLvpJGS8S6DIw",
+          "name": "WavespeedAI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## ДЕЛАЕМ ВИДЕО",
+        "height": 220,
+        "width": 1040,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -464,
+        -240
+      ],
+      "id": "ca5b6ee4-c8be-4c12-a24e-8de1858b6f3e",
+      "name": "Sticky Note10"
+    },
+    {
+      "parameters": {
+        "content": "## ДОБАВЛЯЕМ ЗВУКИ\n",
+        "height": 200,
+        "width": 1040
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -464,
+        0
+      ],
+      "id": "fe25ac29-3313-4e2e-91e0-d4f83f2136ba",
+      "name": "Sticky Note13"
+    },
+    {
+      "parameters": {
+        "content": "## ГЕНЕРИРУЕМ ТЕМУ И ПРОМТЫ",
+        "height": 380,
+        "width": 1040,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -464,
+        -656
+      ],
+      "id": "7d2ce127-7074-43d6-baac-bc42629a6662",
+      "name": "Sticky Note14"
+    },
+    {
+      "parameters": {
+        "content": "## СОХРАНЯЕМ ССЫЛКУ\n",
+        "height": 220,
+        "width": 320,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        240
+      ],
+      "id": "31992432-e5b1-4bc5-a507-07e213dd52f3",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "content": "## СКЛЕИВАЕМ ВСЕ ВМЕСТЕ",
+        "height": 220,
+        "width": 1040,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -464,
+        240
+      ],
+      "id": "51dbcaf3-9db3-430e-a816-366084554754",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        64,
+        -400
+      ],
+      "id": "95b651d2-ce58-4b36-b946-eb1193cb5f17",
+      "name": "OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "VkC1ORX9TATCJGQ0",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "Generate a high-concept idea for a large-scale, dramatic disaster or cataclysm affecting an entire Lego world.\n\n[[\nThe theme must be a visually interesting catastrophe. Focus on elemental or physical disasters. Be creative and think about situations that create chaos and drama for the Lego inhabitants.\n\nExamples for inspiration:\n- A great flood, but the water is thick, bubbling slime.\n- A sudden, world-freezing ice age that encases the city in ice.\n- A meteor shower, but the meteors are giant, bouncing gumballs.\n- A relentless, swirling sandstorm that slowly buries everything.\n- The ground cracking open to reveal rivers of lava.\n- Slime Flood: Thick, colorful slime slowly engulfs a Lego city, with buildings emerging like islands\n- Bubble Invasion: Giant soap bubbles float through the city, trapping buildings and minifigures inside\n- Magnetic Storm: All Lego bricks become magnetic, causing chaotic attraction and floating structures\n- Jelly Transformation: The ground turns to wobbly jelly, making buildings bounce and sway\n- Color Drain: A mysterious wave removes all colors, turning the world black and white\n- Candy Rain: Sweet treats fall from the sky, slowly burying the colorful Lego landscape\n- Reverse Gravity: Everything floats upward while minifigures try to hold onto their floating homes\n- Mirror Dimension: The world splits into reflective copies, creating infinite repeating cities\n]]",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=**Role**: You are a concept artist specializing in viral Lego animations. Your task is to invent ONE large-scale, surreal event affecting an entire Lego world. The output must be a single-line JSON array.\n\n***\nRULES:\n- The **Idea** field must describe a simple, visually clear \"What If\" scenario for a Lego world.\n- The **Environment** field must describe the Lego world during the event, emphasizing its \"plastic\" and \"blocky\" nature.\n- **CRUCIAL: The \"Sound\" field must describe a simple, physical sound effect. NO human voices, screams, or complex music.**\n    - **Good examples (simple & physical):** \"The sound of rushing water and light plastic clicks\", \"The sound of wind and rattling Lego bricks\", \"The sound of bubbling, thick liquid\", \"clicking bricks\", \"snapping connections\",  \"rushing water\", \"wind whistling\", \"crackling fire\",   \"rushing water\", \"wind whistling\", \"crackling fire\".\n    - **Bad examples (will be ignored):** \"dramatic screams\", \"sad music\", \"chaotic noise\".\n- The **Caption** must be a short, viral-style title.\n- **Status** must be \"for production\".\n\n***\nOUTPUT FORMAT (JSON):\n[{\"Caption\": \"...\", \"Idea\": \"...\", \"Environment\": \"...\", \"Sound\": \"...\", \"Status\": \"for production\"}]\n\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        -240,
+        -608
+      ],
+      "id": "e7b96774-2db9-42d8-b74f-e1cde1be8255",
+      "name": "Ideas Agent"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1wjdnedqKgSOclgPa3llDZHrI9UL0AiRp375ETVu1SuU/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wjdnedqKgSOclgPa3llDZHrI9UL0AiRp375ETVu1SuU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "idea": "={{ $('Take Idea').first().json.idea }}",
+            "production": "done",
+            "final_output": "={{ $json.video_url }}"
+          },
+          "matchingColumns": [
+            "idea"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "idea",
+              "displayName": "idea",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "caption",
+              "displayName": "caption",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "production",
+              "displayName": "production",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "environment_prompt",
+              "displayName": "environment_prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sound_prompt",
+              "displayName": "sound_prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "final_output",
+              "displayName": "final_output",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        752,
+        304
+      ],
+      "id": "ff58a6cd-a033-4b2d-af3d-96fe8ed9b87a",
+      "name": "Final Video",
+      "credentials": {
+        "googleApi": {
+          "id": "jFLtdr1Zlf4222FA",
+          "name": "Service1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1a4vgtd8mTzyMqvS-3lRlDhK2z0R7dY39LR77ekhuLCw",
+          "mode": "list",
+          "cachedResultName": "Seedance",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1a4vgtd8mTzyMqvS-3lRlDhK2z0R7dY39LR77ekhuLCw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1d7lv3MyTihnACE9OyaSGop7jNDbgQo6_Ra75buikrMM/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "==ROW()-1",
+            "idea": "={{ $json.output[0].Idea }}",
+            "caption": "={{ $json.output[0].Caption }}",
+            "production": "={{ $json.output[0].Status }}",
+            "environment_prompt": "={{ $json.output[0].Status }}",
+            "sound_prompt": "={{ $json.output[0].Sound }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "idea",
+              "displayName": "idea",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "caption",
+              "displayName": "caption",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "production",
+              "displayName": "production",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "environment_prompt",
+              "displayName": "environment_prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sound_prompt",
+              "displayName": "sound_prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "final_output",
+              "displayName": "final_output",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        112,
+        -928
+      ],
+      "id": "5bed22c6-c55e-4014-9592-39b9a35dcef0",
+      "name": "Take Idea1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bcNODszQmEeRdZ7F",
+          "name": "12123"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1wjdnedqKgSOclgPa3llDZHrI9UL0AiRp375ETVu1SuU/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wjdnedqKgSOclgPa3llDZHrI9UL0AiRp375ETVu1SuU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "idea": "={{ $json.output[0].Idea }}",
+            "caption": "={{ $json.output[0].Caption }}",
+            "id": "==ROW()-1",
+            "environment_prompt": "={{ $json.output[0].Status }}",
+            "production": "={{ $json.output[0].Status }}",
+            "sound_prompt": "={{ $json.output[0].Sound }}",
+            "final_output": "="
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "idea",
+              "displayName": "idea",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "caption",
+              "displayName": "caption",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "production",
+              "displayName": "production",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "environment_prompt",
+              "displayName": "environment_prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sound_prompt",
+              "displayName": "sound_prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "final_output",
+              "displayName": "final_output",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        112,
+        -608
+      ],
+      "id": "13a56bba-1f00-4e4d-9083-b9c73abadabd",
+      "name": "Take Idea",
+      "credentials": {
+        "googleApi": {
+          "id": "jFLtdr1Zlf4222FA",
+          "name": "Service1"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Unbundle Prompts": {
+      "main": [
+        [
+          {
+            "node": "Create Clips",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Sounds": {
+      "main": [
+        [
+          {
+            "node": "Wait for Sounds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Sounds": {
+      "main": [
+        [
+          {
+            "node": "Get Sounds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Elements": {
+      "main": [
+        [
+          {
+            "node": "Sequence Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sequence Video": {
+      "main": [
+        [
+          {
+            "node": "Wait for Final Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Final Video": {
+      "main": [
+        [
+          {
+            "node": "Get Final Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Think": {
+      "ai_tool": [
+        [
+          {
+            "node": "Ideas Agent",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Prompts AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Ideas Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger1": {
+      "main": [
+        [
+          {
+            "node": "Ideas Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompts AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Unbundle Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Sounds": {
+      "main": [
+        [
+          {
+            "node": "List Elements",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Final Video": {
+      "main": [
+        [
+          {
+            "node": "Final Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parser2": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Prompts AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Clips": {
+      "main": [
+        [
+          {
+            "node": "Wait for Clips",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Clips": {
+      "main": [
+        [
+          {
+            "node": "Get Clips",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Clips": {
+      "main": [
+        [
+          {
+            "node": "Create Sounds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Ideas Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Prompts AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ideas Agent": {
+      "main": [
+        [
+          {
+            "node": "Take Idea",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Take Idea1": {
+      "main": [
+        []
+      ]
+    },
+    "Take Idea": {
+      "main": [
+        [
+          {
+            "node": "Prompts AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "eb483f46-4bb2-4b74-aa63-6dabe296c367",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "cdde1bcdbad107e5c35dbb736e8001978d7e19bcecc6fe1365bfaf63dc1f55bf"
+  },
+  "id": "j1xRosROWv3FbZz5",
+  "tags": [
+    {
+      "createdAt": "2025-07-09T14:53:19.255Z",
+      "updatedAt": "2025-07-09T14:53:19.255Z",
+      "id": "51MAohfMoaFOiaHQ",
+      "name": "рабочий"
+    }
+  ]
+}
